@@ -120,18 +120,21 @@ class Canvas:
         self.poly(pts, col)
         return pts
     def png(self):
-        # box downsample SSx -> 1024
-        w, h, buf = self.w, self.h, self.buf
+        # box downsample SSx -> 1024 (generic in SS, not hardcoded to 2)
+        w, buf = self.w, self.buf
         out = bytearray(W * H * 3)
+        n = SS * SS
         for oy in range(H):
-            base0 = (oy * SS) * w * 3
-            base1 = (oy * SS + 1) * w * 3
             ob = oy * W * 3
             for ox in range(W):
-                i0 = base0 + ox * SS * 3; i1 = base1 + ox * SS * 3
                 o = ob + ox * 3
                 for ch in range(3):
-                    out[o + ch] = (buf[i0+ch] + buf[i0+3+ch] + buf[i1+ch] + buf[i1+3+ch] + 2) // 4
+                    total = 0
+                    for sy in range(SS):
+                        i = ((oy * SS + sy) * w + ox * SS) * 3 + ch
+                        for sx in range(SS):
+                            total += buf[i + sx * 3]
+                    out[o + ch] = (total + n // 2) // n
         raw = bytearray()
         stride = W * 3
         for y in range(H):
@@ -177,7 +180,6 @@ def draw():
 
     # --- room ---
     cv.rect(0, 0, 1024, 1024, WALL)
-    cv.circle(430, 430, 470, GLOW)
     cv.circle(430, 430, 470, GLOW)
     # arched window behind owl, left (contents clipped to the frame)
     wx0, wy0, wx1, wy1 = 70, 90, 470, 640
